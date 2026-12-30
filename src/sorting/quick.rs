@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use rand::prelude::*;
 
-use super::{insertion_sort_x, is_sorted};
+use super::insertion_sort_x;
 
 /// Holds different quicksort implementations
 pub struct QuickSort;
@@ -41,7 +41,7 @@ fn sort<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) {
     let j = partition(arr, lo, hi);
     sort(arr, lo, j.saturating_sub(1));
     sort(arr, j + 1, hi);
-    debug_assert!(is_sorted(&arr[lo..=hi]));
+    debug_assert!(arr[lo..=hi].is_sorted());
 }
 
 /// see diagram on page 298 in chapter 2.3 of the book, or their website
@@ -73,7 +73,7 @@ fn three_way_sort<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) {
 
     three_way_sort(arr, lo, lt.saturating_sub(1));
     three_way_sort(arr, gt + 1, hi);
-    debug_assert!(is_sorted(&arr[lo..=hi]));
+    debug_assert!(arr[lo..=hi].is_sorted());
 }
 
 fn median3<T: Ord>(arr: &mut [T], i: usize, j: usize, k: usize) -> usize {
@@ -197,7 +197,7 @@ impl QuickSort {
         let mut rand = rand::rng();
         arr.shuffle(&mut rand);
         sort(arr, 0, arr.len() - 1);
-        debug_assert!(is_sorted(arr))
+        debug_assert!(arr.is_sorted())
     }
 
     /// Sorts the array in-place using three-way quicksort
@@ -211,7 +211,7 @@ impl QuickSort {
         let mut rand = rand::rng();
         arr.shuffle(&mut rand);
         three_way_sort(arr, 0, arr.len() - 1);
-        debug_assert!(is_sorted(arr));
+        debug_assert!(arr.is_sorted());
     }
 
     /// Sorts the array in-place using an optimized version of quick sort with
@@ -220,7 +220,7 @@ impl QuickSort {
     /// It is stable and uses &Theta;(1) extra space (not including input array).
     pub fn optimized<T: Clone + Ord>(arr: &mut [T]) {
         optimized_sort(arr, 0, arr.len() - 1);
-        debug_assert!(is_sorted(arr));
+        debug_assert!(arr.is_sorted());
     }
 }
 

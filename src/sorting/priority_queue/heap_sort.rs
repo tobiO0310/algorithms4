@@ -51,7 +51,6 @@ mod tests {
     use rand::prelude::*;
 
     use super::*;
-    use crate::sorting::is_sorted;
 
     fn heap_sort<T: Ord>(arr: &mut [T]) {
         HeapSort::sort(arr);

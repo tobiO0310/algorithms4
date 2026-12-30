@@ -13,20 +13,6 @@
 //! # assert_eq!(vec, og_sorted_vec);
 //! ```
 
-/// Test if array is actually sorted
-fn is_sorted<T: Ord>(arr: &[T]) -> bool {
-    if arr.len() <= 1 {
-        return true;
-    }
-
-    for i in 1..arr.len() {
-        if arr[i] < arr[i - 1] {
-            return false;
-        }
-    }
-    true
-}
-
 #[cfg(test)]
 macro_rules! test_sort {
     ($($name:ident),*) => ($(
@@ -35,7 +21,7 @@ macro_rules! test_sort {
             fn [<$name _works>]() {
                 let mut arr = vec![4, 5, 2, 6, 3, 1];
                 $name(&mut arr);
-                assert!(is_sorted(&arr));
+                assert!(arr.is_sorted());
                 assert_eq!(arr, vec![1, 2, 3, 4, 5, 6]);
             }
 
@@ -53,7 +39,7 @@ macro_rules! test_sort {
 
                 $name(&mut arr);
 
-                assert!(is_sorted(&arr));
+                assert!(arr.is_sorted());
                 assert_eq!(arr, clone);
             }
 
@@ -71,7 +57,7 @@ macro_rules! test_sort {
 
                 $name(&mut arr);
 
-                assert!(is_sorted(&arr));
+                assert!(arr.is_sorted());
                 assert_eq!(arr, clone);
             }
 
@@ -79,7 +65,7 @@ macro_rules! test_sort {
             fn [<$name _single>]() {
                 let mut arr = vec![1];
                 $name(&mut arr);
-                assert!(is_sorted(&arr));
+                assert!(arr.is_sorted());
                 assert_eq!(arr, vec![1]);
             }
 
@@ -87,7 +73,7 @@ macro_rules! test_sort {
             fn [<$name _pre_sorted>]() {
                 let mut arr = vec![1, 4, 5, 9, 14, 42];
                 $name(&mut arr);
-                assert!(is_sorted(&arr));
+                assert!(arr.is_sorted());
                 assert_eq!(arr, vec![1, 4, 5, 9, 14, 42]);
             }
         }

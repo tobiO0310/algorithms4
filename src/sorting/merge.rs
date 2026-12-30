@@ -1,11 +1,8 @@
-use crate::{
-    sorting::is_sorted,
-    utilities::{arithmetic_iter, geometric_iter},
-};
+use crate::utilities::{arithmetic_iter, geometric_iter};
 
 fn merge<T: Clone + Ord>(arr: &mut [T], aux: &mut [T], mid: usize) {
-    debug_assert!(is_sorted(&arr[0..=mid]));
-    debug_assert!(is_sorted(&arr[(mid + 1)..arr.len()]));
+    debug_assert!(arr[0..=mid].is_sorted());
+    debug_assert!(arr[(mid + 1)..arr.len()].is_sorted());
 
     let mut i = 0;
     let mut j = mid + 1;
@@ -29,7 +26,7 @@ fn merge<T: Clone + Ord>(arr: &mut [T], aux: &mut [T], mid: usize) {
         }
     }
 
-    debug_assert!(is_sorted(arr));
+    debug_assert!(arr.is_sorted());
 }
 
 fn topdown_sort<T: Clone + Ord>(arr: &mut [T], aux: &mut [T]) {
@@ -104,7 +101,7 @@ impl MergeSort {
     pub fn top_down_sort<T: Clone + Ord>(arr: &mut [T]) {
         let mut aux: Vec<T> = arr.to_vec();
         topdown_sort(arr, &mut aux);
-        debug_assert!(is_sorted(arr));
+        debug_assert!(arr.is_sorted());
     }
 
     /// Sorts the array using bottom-up mergesort.
@@ -125,7 +122,7 @@ impl MergeSort {
                 merge(&mut arr[lo..=hi], &mut aux[lo..=hi], mid - lo);
             }
         }
-        debug_assert!(is_sorted(arr));
+        debug_assert!(arr.is_sorted());
     }
 
     /// Returns a permutation with elements from the array in a sorted order.
