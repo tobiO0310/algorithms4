@@ -257,4 +257,5 @@ mod tests {
     }
 
     test_sort!(quick_sort, three_way_quick_sort, optimized_quick_sort);
+    test_sort!(noalloc quick_sort, three_way_quick_sort, optimized_quick_sort);
 }

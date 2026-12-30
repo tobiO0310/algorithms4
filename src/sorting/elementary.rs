@@ -168,4 +168,12 @@ mod tests {
         selection_sort,
         shell_sort
     );
+    test_sort!(
+        noalloc
+        insertion_sort,
+        insertion_sort_x,
+        binary_insertion_sort,
+        selection_sort,
+        shell_sort
+    );
 }

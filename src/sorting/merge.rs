@@ -245,27 +245,52 @@ mod tests {
 
     use super::*;
 
-    fn top_down_sort<T: Clone + Ord>(arr: &mut [T]) {
+    fn top_down_sort<T: Ord>(arr: &mut [T]) {
         MergeSort::top_down_sort(arr)
     }
 
-    fn bottom_up_sort<T: Clone + Ord>(arr: &mut [T]) {
+    fn bottom_up_sort<T: Ord>(arr: &mut [T]) {
         MergeSort::bottom_up_sort(arr)
     }
 
-    test_sort!(top_down_sort, bottom_up_sort);
+    fn index_sort<T: Ord>(arr: &mut Vec<T>) {
+        use std::{collections::BTreeSet, mem};
 
-    #[test]
-    fn index_sorted() {
-        let mut rand = rand::rng();
+        let res = MergeSort::index_sort(arr);
 
-        let mut arr = vec![1, 4, 5, 9, 14, 42];
-        arr.shuffle(&mut rand);
-        assert_ne!(arr, vec![1, 4, 5, 9, 14, 42]);
-        let sorted = MergeSort::index_sort(&arr)
-            .iter()
-            .map(|&i| arr[i])
-            .collect::<Vec<_>>();
-        assert_eq!(sorted, vec![1, 4, 5, 9, 14, 42]);
+        // drain arr, so we can extend it with
+        // the sorted values later without cloning
+        // 
+        // use MaybeUninit to allow swapping via *mut pointers.
+        let mut new_arr = arr
+            .drain(..)
+            .map(mem::MaybeUninit::new)
+            .collect::<Vec<mem::MaybeUninit<T>>>();
+
+        // ensure all indexes are unique (for unsafe code)
+        // this should already be done from the way it creates the index vector ((0..n).collect::<Vec<_>>())
+        // however, for extra safety we test here
+        assert_eq!(
+            res.iter().copied().collect::<BTreeSet<_>>().len(),
+            res.len()
+        );
+
+        // convert the index vec into a sorted iterator of T
+        // and then extend the arr with the sorted iterator
+        arr.extend(res.into_iter().map::<T, _>(|i| {
+            // SAFETY:
+            // - All values in res are unique
+            // - Both *mut v and new_arr[i] are valid pointers (since rust creates them)
+            unsafe {
+                let mut v = mem::MaybeUninit::zeroed();
+
+                ptr::swap(v.as_mut_ptr(), new_arr[i].as_mut_ptr());
+
+                v.assume_init() // v is not init, as it was swapped from new_arr to here
+            }
+        }))
     }
+
+    test_sort!(top_down_sort, bottom_up_sort, index_sort);
+    test_sort!(noalloc top_down_sort, bottom_up_sort);
 }

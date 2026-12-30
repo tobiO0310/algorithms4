@@ -8,7 +8,7 @@ pub use sorting::Sorting;
 const ASCII_SIZE: usize = 256;
 
 #[cfg(test)]
-const RANDOM_STRINGS_FOR_TESTING: [&'static str; 100] = [
+pub(crate) const RANDOM_STRINGS_FOR_TESTING: &[&str] = &[
     "hero",
     "trace",
     "adviser",

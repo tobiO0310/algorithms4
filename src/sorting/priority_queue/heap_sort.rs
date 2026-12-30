@@ -57,4 +57,5 @@ mod tests {
     }
 
     test_sort!(heap_sort);
+    test_sort!(noalloc heap_sort);
 }
