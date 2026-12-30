@@ -123,13 +123,13 @@ fn merge<T: Ord>(arr: &mut [T], aux: &mut [mem::MaybeUninit<T>], mid: usize) {
     debug_assert!(arr.is_sorted());
 }
 
-fn topdown_sort<T: Ord>(arr: &mut [T], aux: &mut [mem::MaybeUninit<T>]) {
+fn top_down_sort<T: Ord>(arr: &mut [T], aux: &mut [mem::MaybeUninit<T>]) {
     if arr.len() <= 1 {
         return;
     }
     let mid = (arr.len() - 1) / 2;
-    topdown_sort(&mut arr[..=mid], &mut aux[..=mid]);
-    topdown_sort(&mut arr[(mid + 1)..], &mut aux[(mid + 1)..]);
+    top_down_sort(&mut arr[..=mid], &mut aux[..=mid]);
+    top_down_sort(&mut arr[(mid + 1)..], &mut aux[(mid + 1)..]);
     merge(arr, aux, mid);
 }
 
@@ -174,11 +174,11 @@ fn index_sort<T: Ord>(arr: &[T], index: &mut [usize], aux: &mut [usize]) {
     index_merge(arr, index, aux, mid);
 }
 
-/// Holds different mergesort implementations
+/// Holds different merge sort implementations
 pub struct MergeSort;
 
 impl MergeSort {
-    /// Sorts the array using top-down mergesort.
+    /// Sorts the array using top-down merge sort.
     ///
     /// In the worst case, this takes &Theta;(*n* log *n*) time
     /// to sort any array of length *n* (with the assumptions that comparisons take constant time)
@@ -189,16 +189,16 @@ impl MergeSort {
     /// ## Notes
     ///
     /// This does use recursion, so to avoid stack overflows it is recommended
-    /// to use [MergeSort::bottom_up_sort] instead, if mergesort is desired.
+    /// to use [MergeSort::bottom_up_sort] instead, if merge sort is desired.
     pub fn top_down_sort<T: Ord>(arr: &mut [T]) {
         let mut aux = (0..arr.len())
             .map(|_| mem::MaybeUninit::zeroed())
             .collect::<Vec<_>>();
-        topdown_sort(arr, &mut aux);
+        top_down_sort(arr, &mut aux);
         debug_assert!(arr.is_sorted());
     }
 
-    /// Sorts the array using bottom-up mergesort.
+    /// Sorts the array using bottom-up merge sort.
     ///
     /// In the worst case, this takes &Theta;(*n* log *n*) time
     /// to sort any array of length *n* (with the assumptions that comparisons take constant time)

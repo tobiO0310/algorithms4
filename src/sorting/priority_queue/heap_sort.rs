@@ -1,10 +1,10 @@
 use super::{left_child, parent};
 
-/// Holds the implementation for sorting via heapsort.
+/// Holds the implementation for sorting via heap-sort.
 pub struct HeapSort;
 
 impl HeapSort {
-    /// Sorts the array ascending in-place using heapsort
+    /// Sorts the array ascending in-place using heap-sort
     ///
     /// In the worst case, this makes ~ 2*n* lg *n* + 2 *n* compares on average—and
     /// half that many exchanges—to sort any array of length *n*.

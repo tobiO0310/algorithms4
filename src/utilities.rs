@@ -5,6 +5,15 @@ use num_bigint::{BigRng010, BigUint, ToBigUint};
 
 /// Returns an iterator following the geometric series,
 /// with *a* being the initial value and *r* being the common ratio
+/// 
+/// Each term is
+/// ```latex
+/// t(n+1) = t(n) * r
+/// ```
+/// where
+/// ```latex
+/// t(0) = a
+/// ```
 pub(crate) fn geometric_iter(
     a: usize,
     r: usize,
@@ -14,6 +23,15 @@ pub(crate) fn geometric_iter(
 
 /// Returns an iterator following the arithmetic series,
 /// with *a* being the initial value and *d* being the common difference
+/// 
+/// Each term is
+/// ```latex
+/// t(n+1) = t(n) + d
+/// ```
+/// where
+/// ```latex
+/// t(0) = a
+/// ```
 pub(crate) fn arithmetic_iter(
     a: usize,
     d: usize,
