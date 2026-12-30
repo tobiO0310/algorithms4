@@ -13,6 +13,7 @@ fn exp_range() -> Vec<usize> {
     (5..11).map(|x| 2usize.pow(x)).collect::<Vec<_>>()
 }
 
+#[expect(clippy::unit_arg)] // unit arg to black_box is correctly used
 fn bench_elementary(c: &mut Criterion) {
     let mut rand = rand::rng();
     let mut group = c.benchmark_group("sorting_elementary");
@@ -72,6 +73,7 @@ fn bench_elementary(c: &mut Criterion) {
     group.finish();
 }
 
+#[expect(clippy::unit_arg)] // unit arg to black_box is correctly used
 fn bench_merge(c: &mut Criterion) {
     let mut rand = rand::rng();
     let mut group = c.benchmark_group("sorting_merge");
@@ -109,6 +111,7 @@ fn bench_merge(c: &mut Criterion) {
             &i,
             |b, _| {
                 b.iter(|| {
+                    #[expect(clippy::unnecessary_mut_passed)]
                     black_box(MergeSort::index_sort(black_box(
                         &mut vec.clone(),
                     )))
@@ -119,6 +122,7 @@ fn bench_merge(c: &mut Criterion) {
     group.finish();
 }
 
+#[expect(clippy::unit_arg)] // unit arg to black_box is correctly used
 fn bench_quick(c: &mut Criterion) {
     let mut rand = rand::rng();
     let mut group = c.benchmark_group("sorting_quick");
@@ -162,6 +166,7 @@ fn bench_quick(c: &mut Criterion) {
     group.finish();
 }
 
+#[expect(clippy::unit_arg)] // unit arg to black_box is correctly used
 fn bench_pq(c: &mut Criterion) {
     let mut rand = rand::rng();
     let mut group = c.benchmark_group("sorting_pq");

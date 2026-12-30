@@ -657,7 +657,7 @@ mod tests {
         }
 
         let vec = vec![(10, 10), (9, 9), (5, 5)];
-        let mut bst = RedBlackBST::from_iter(vec.clone().into_iter());
+        let mut bst = RedBlackBST::from_iter(vec.clone());
         assert!(bst.contains(&5));
         assert!(!bst.contains(&7));
         assert!(!bst.contains(&8));
@@ -705,7 +705,7 @@ mod tests {
         // test iter_between returns ONLY and ALL (key, value) st. lo <= key <= hi
         let mut vec = vec![-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10];
         for (i, _) in bst.iter_between(&-10, &10) {
-            assert!(&-10 <= i && i <= &10);
+            assert!((-10..=10).contains(i));
             assert!(vec.contains(i));
             vec.swap_remove(vec.iter().position(|j| j == i).unwrap());
         }
