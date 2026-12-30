@@ -22,11 +22,12 @@ pub fn insertion_sort<T: Ord>(arr: &mut [T]) {
 /// Sorts the array in-place, using an optimized version of elementary sort.
 /// This uses half exchanges, instead of full exchanges, and a sentinel.
 ///
-/// In the worst case, this makes ~ &frac12; *n*<sup>2</sup> compares to sort an array of length *n*.
+/// In the worst case, this makes ~ &frac12; *n*<sup>2</sup> exchanges
+/// and compares to sort an array of length *n*.
 /// On average, both of the aforementioned values are halved.
 ///
 /// It is stable and uses &Theta;(1) extra space (not including input array).
-pub fn insertion_sort_x<T: Clone + Ord>(arr: &mut [T]) {
+pub fn insertion_sort_x<T: Ord>(arr: &mut [T]) {
     let n = arr.len();
 
     // set i=0 to be sentinel
@@ -43,14 +44,18 @@ pub fn insertion_sort_x<T: Clone + Ord>(arr: &mut [T]) {
 
     // elementary sort with half-exchanges
     for i in 2..n {
-        let v = arr[i].clone();
-
         let mut j = i;
-        while v < arr[j - 1] {
-            arr[j] = arr[j - 1].clone();
+
+        // figure out which elements to shift right, by continuously lowering j until arr[i] >= arr[j]
+        while arr[i] < arr[j - 1] {
             j -= 1;
         }
-        arr[j] = v;
+
+        // Rotate all elements in arr[j..=i] one to the right
+        // So that arr[i] goes to arr[j], and the others move one to the left
+        if j < i {
+            arr[j..=i].rotate_right(1);
+        }
     }
 
     debug_assert!(arr.is_sorted());
@@ -58,31 +63,33 @@ pub fn insertion_sort_x<T: Clone + Ord>(arr: &mut [T]) {
 
 /// Sorts the array in-place, using binary search and insertion sort with half exchanges.
 ///
-/// In the worst case, this makes ~ &frac12; *n*<sup>2</sup> exchanges to sort an array of length *n*.
+/// In the worst case, this makes ~ &frac12; *n*<sup>2</sup> exchanges
+/// and ~ *n* lg *n* compares to sort an array of length *n*.
 /// On average, both of the aforementioned values are halved.
 ///
 /// It is stable and uses &Theta;(1) extra space (not including input array).
-pub fn binary_insertion_sort<T: Clone + Ord>(arr: &mut [T]) {
+pub fn binary_insertion_sort<T: Ord>(arr: &mut [T]) {
     let n = arr.len();
     for i in 1..n {
-        // binary search in the sorted area
-        let v = arr[i].clone();
+        // Binary search in the sorted area
         let mut lo = 0;
         let mut hi = i;
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
-            if v < arr[mid] {
+            if arr[i] < arr[mid] {
                 hi = mid;
             } else {
                 lo = mid + 1;
             }
         }
 
-        // insertion sort with half exchanges
-        for j in (lo + 1..=i).rev() {
-            arr[j] = arr[j - 1].clone();
+        // If not already sorted, rotate all elements in arr[lo..=i]
+        // one to the right at once
+        //
+        // This ensures that arr[i] goes to arr[lo] and the others move one to the right
+        if lo < i {
+            arr[lo..=i].rotate_right(1);
         }
-        arr[lo] = v;
     }
 
     debug_assert!(arr.is_sorted());

@@ -1,42 +1,135 @@
+use std::{mem, ptr};
+
 use crate::utilities::{arithmetic_iter, geometric_iter};
 
-fn merge<T: Clone + Ord>(arr: &mut [T], aux: &mut [T], mid: usize) {
-    debug_assert!(arr[0..=mid].is_sorted());
-    debug_assert!(arr[(mid + 1)..arr.len()].is_sorted());
+/// Panic guard for [merge] function.
+///
+/// Ensures that memory safety is still upheld
+/// even during a panic. :)))
+struct MergeGuard<T> {
+    arr_ptr: *mut T,
+    aux_ptr: *const T,
+    mid: usize,
+    hi: usize,
+    i: usize,
+    j: usize,
+    k: usize,
+}
 
-    let mut i = 0;
-    let mut j = mid + 1;
-    let hi = arr.len() - 1;
-
-    aux.clone_from_slice(arr);
-
-    for item in arr.iter_mut() {
-        if i > mid {
-            *item = aux[j].clone();
-            j += 1;
-        } else if j > hi {
-            *item = aux[i].clone();
-            i += 1;
-        } else if aux[j] < aux[i] {
-            *item = aux[j].clone();
-            j += 1;
-        } else {
-            *item = aux[i].clone();
-            i += 1;
+impl<T> Drop for MergeGuard<T> {
+    fn drop(&mut self) {
+        // `k > hi` -> the merge finished normally & `arr` is already valid.
+        if self.k > self.hi {
+            return;
         }
+
+        // SAFETY: A panic occurred mid-merge. (else k > hi)
+        //
+        // `arr[..self.k]` contains valid merged elements, while `arr[self.k..]`
+        // contains stale copies that would cause a double-free if dropped.
+        // -> Overwrite remaining stale copies with the remaining unmerged elements
+        // from `aux`. Thereby every original element exists in `arr` exactly once.
+        unsafe {
+            let left_rem = (self.mid + 1).saturating_sub(self.i);
+            if left_rem > 0 {
+                ptr::copy_nonoverlapping(
+                    self.aux_ptr.add(self.i),
+                    self.arr_ptr.add(self.k),
+                    left_rem,
+                );
+                self.k += left_rem;
+            }
+
+            let right_rem = (self.hi + 1).saturating_sub(self.j);
+            if right_rem > 0 {
+                ptr::copy_nonoverlapping(
+                    self.aux_ptr.add(self.j),
+                    self.arr_ptr.add(self.k),
+                    right_rem,
+                );
+            }
+        }
+    }
+}
+
+fn merge<T: Ord>(arr: &mut [T], aux: &mut [mem::MaybeUninit<T>], mid: usize) {
+    if arr.len() <= 1 || mid >= arr.len() - 1 {
+        return;
+    }
+
+    assert!(arr.len() <= aux.len());
+
+    debug_assert!(arr[..=mid].is_sorted());
+    debug_assert!(arr[(mid + 1)..].is_sorted());
+
+    let hi = arr.len() - 1;
+    let arr_ptr = arr.as_mut_ptr();
+    let aux_ptr = aux.as_mut_ptr().cast::<T>();
+
+    // SAFETY:
+    // - `assert!(arr.len() <= aux.len())` guarantees `aux` has enough capacity.
+    // - `arr` and `aux` are non-overlapping mutable slices.
+    // - `MergeGuard` ensures `arr` always contains a valid permutation of its
+    //   original elements even if `<T as Ord>::cmp` panics.
+    unsafe {
+        ptr::copy_nonoverlapping(arr_ptr, aux_ptr, arr.len());
+
+        let mut guard = MergeGuard {
+            arr_ptr,
+            aux_ptr,
+            mid,
+            hi,
+            i: 0,
+            j: mid + 1,
+            k: 0,
+        };
+
+        while guard.k <= hi {
+            if guard.i > mid {
+                ptr::copy_nonoverlapping(
+                    aux_ptr.add(guard.j),
+                    arr_ptr.add(guard.k),
+                    1,
+                );
+                guard.j += 1;
+            } else if guard.j > hi {
+                ptr::copy_nonoverlapping(
+                    aux_ptr.add(guard.i),
+                    arr_ptr.add(guard.k),
+                    1,
+                );
+                guard.i += 1;
+            } else if *aux_ptr.add(guard.j) < *aux_ptr.add(guard.i) {
+                ptr::copy_nonoverlapping(
+                    aux_ptr.add(guard.j),
+                    arr_ptr.add(guard.k),
+                    1,
+                );
+                guard.j += 1;
+            } else {
+                ptr::copy_nonoverlapping(
+                    aux_ptr.add(guard.i),
+                    arr_ptr.add(guard.k),
+                    1,
+                );
+                guard.i += 1;
+            }
+            guard.k += 1;
+        }
+        // rust should make MergeGuard a zero-cost no-op
+        // since it lives on the stack and `guard.k == hi + 1`
     }
 
     debug_assert!(arr.is_sorted());
 }
 
-fn topdown_sort<T: Clone + Ord>(arr: &mut [T], aux: &mut [T]) {
+fn topdown_sort<T: Ord>(arr: &mut [T], aux: &mut [mem::MaybeUninit<T>]) {
     if arr.len() <= 1 {
         return;
     }
     let mid = (arr.len() - 1) / 2;
-    let hi = arr.len() - 1;
     topdown_sort(&mut arr[..=mid], &mut aux[..=mid]);
-    topdown_sort(&mut arr[(mid + 1)..=hi], &mut aux[(mid + 1)..=hi]);
+    topdown_sort(&mut arr[(mid + 1)..], &mut aux[(mid + 1)..]);
     merge(arr, aux, mid);
 }
 
@@ -76,9 +169,8 @@ fn index_sort<T: Ord>(arr: &[T], index: &mut [usize], aux: &mut [usize]) {
         return;
     }
     let mid = (index.len() - 1) / 2;
-    let hi = index.len() - 1;
     index_sort(arr, &mut index[..=mid], &mut aux[..=mid]);
-    index_sort(arr, &mut index[(mid + 1)..=hi], &mut aux[(mid + 1)..=hi]);
+    index_sort(arr, &mut index[(mid + 1)..], &mut aux[(mid + 1)..]);
     index_merge(arr, index, aux, mid);
 }
 
@@ -98,8 +190,10 @@ impl MergeSort {
     ///
     /// This does use recursion, so to avoid stack overflows it is recommended
     /// to use [MergeSort::bottom_up_sort] instead, if mergesort is desired.
-    pub fn top_down_sort<T: Clone + Ord>(arr: &mut [T]) {
-        let mut aux: Vec<T> = arr.to_vec();
+    pub fn top_down_sort<T: Ord>(arr: &mut [T]) {
+        let mut aux = (0..arr.len())
+            .map(|_| mem::MaybeUninit::zeroed())
+            .collect::<Vec<_>>();
         topdown_sort(arr, &mut aux);
         debug_assert!(arr.is_sorted());
     }
@@ -111,9 +205,11 @@ impl MergeSort {
     /// It does between ~ &frac12; *n* log<sub>2</sub> *n* and ~ *n* log<sub>2</sub> *n* compares.
     ///
     /// It is stable and uses &Theta;(*n*) extra space (not including input array).
-    pub fn bottom_up_sort<T: Clone + Ord>(arr: &mut [T]) {
+    pub fn bottom_up_sort<T: Ord>(arr: &mut [T]) {
         let n = arr.len();
-        let mut aux = arr.to_vec();
+        let mut aux = (0..arr.len())
+            .map(|_| mem::MaybeUninit::zeroed())
+            .collect::<Vec<_>>();
         for len in geometric_iter(1, 2).take_while(|&len| len < n) {
             for lo in arithmetic_iter(0, 2 * len).take_while(|&lo| lo < n - len)
             {

@@ -7,20 +7,19 @@ use super::insertion_sort_x;
 /// Holds different quicksort implementations
 pub struct QuickSort;
 
-fn partition<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) -> usize {
+fn partition<T: Ord>(arr: &mut [T], lo: usize, hi: usize) -> usize {
     let mut i = lo;
     let mut j = hi + 1;
-    let v = arr[i].clone();
     loop {
         loop {
             i += 1;
-            if arr[i] >= v || i == hi {
+            if i == hi || arr[i] >= arr[lo] {
                 break;
             }
         }
         loop {
             j -= 1;
-            if v >= arr[j] || j == lo {
+            if j == lo || arr[lo] >= arr[j] {
                 break;
             }
         }
@@ -34,7 +33,7 @@ fn partition<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) -> usize {
     j
 }
 
-fn sort<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) {
+fn sort<T: Ord>(arr: &mut [T], lo: usize, hi: usize) {
     if hi <= lo {
         return;
     }
@@ -45,17 +44,17 @@ fn sort<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) {
 }
 
 /// see diagram on page 298 in chapter 2.3 of the book, or their website
-fn three_way_sort<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) {
+fn three_way_sort<T: Ord>(arr: &mut [T], lo: usize, hi: usize) {
     if hi <= lo {
         return;
     }
-    let v = arr[lo].clone();
 
     let mut lt = lo;
     let mut gt = hi;
     let mut i = lo + 1;
+
     while i <= gt {
-        match arr[i].cmp(&v) {
+        match arr[i].cmp(&arr[lt]) {
             Ordering::Less => {
                 arr.swap(lt, i);
                 lt += 1;
@@ -107,52 +106,58 @@ fn median3<T: Ord>(arr: &mut [T], i: usize, j: usize, k: usize) -> usize {
 const INSERTION_SORT_CUTOFF: u8 = 8;
 const MEDIAN_OF_3_CUTOFF: u8 = 40;
 
-fn optimized_sort<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) {
-    let n = hi + 1 - lo;
+/// Sort the array using some heuristics for optimized sorting
+///
+/// This function has been implemented slightly differently from the book
+/// it uses some pivoting and slightly different math to allow for ZSTs,
+/// which are not apart of Java but apart of Rust.
+fn optimized_sort<T: Ord>(arr: &mut [T]) {
+    let n = arr.len();
 
     // cutoff to insertion sort  :3
     if n <= INSERTION_SORT_CUTOFF as usize {
         insertion_sort_x(arr);
         return;
     }
+
+    let hi = n - 1;
+
     // use the median-of-3 as partitioning element :)
-    else if n <= MEDIAN_OF_3_CUTOFF as usize {
-        let m = median3(arr, lo, lo + n / 2, hi);
-        arr.swap(m, lo);
+    if n <= MEDIAN_OF_3_CUTOFF as usize {
+        let m = median3(arr, 0, n / 2, hi);
+        arr.swap(m, 0);
     }
     // use the Tukey ninther as partitioning element
     else {
         let eps = n / 8;
-        let mid = lo + n / 2;
-        let m1 = median3(arr, lo, lo + eps, lo + 2 * eps);
+        let mid = n / 2;
+        let m1 = median3(arr, 0, eps, 2 * eps);
         let m2 = median3(arr, mid - eps, mid, mid + eps);
         let m3 = median3(arr, hi - 2 * eps, hi - eps, hi);
         let ninther = median3(arr, m1, m2, m3);
-        arr.swap(ninther, lo);
+        arr.swap(ninther, 0);
     }
 
     // Bentley-McIlroy 3-way partitioning
-    let (mut i, mut j) = (lo, hi + 1);
-    let (mut p, mut q) = (lo, hi + 1);
-    let v = arr[lo].clone();
+    let (mut i, mut j) = (0, hi);
+    let (mut p, mut right_pivots) = (0, 0usize);
+
     loop {
         loop {
             i += 1;
-            if arr[i] >= v || i == hi {
-                // !(arr[i] < v)
+            if arr[i] >= arr[0] || i == hi {
                 break;
             }
         }
         loop {
-            j -= 1;
-            if v >= arr[j] || j == lo {
-                // !(v < arr[j])
+            if arr[0] >= arr[j] || j == 0 {
                 break;
             }
+            j -= 1;
         }
 
         // pointers cross
-        if i == j && arr[i] == v {
+        if i == j && arr[i] == arr[0] {
             p += 1;
             arr.swap(p, i);
         }
@@ -161,29 +166,40 @@ fn optimized_sort<T: Clone + Ord>(arr: &mut [T], lo: usize, hi: usize) {
         }
 
         arr.swap(i, j);
-        if arr[i] == v {
+        if arr[i] == arr[0] {
             p += 1;
             arr.swap(p, i);
         }
-        if arr[j] == v {
-            q -= 1;
-            arr.swap(q, j);
+        if arr[j] == arr[0] {
+            arr.swap(hi - right_pivots, j);
+            right_pivots += 1;
         }
+        j -= 1; // ensure j isn't stuck on a newly swapped pivot
     }
 
-    i = j + 1;
-    for k in lo..=p {
+    // Move equal elements from both ends to the center
+    // Left partition becomes `0..left_end` & right partition becomes `right_start..n`
+    let mut right_start = j + 1;
+    for k in 0..=p {
         arr.swap(k, j);
-        j = j.saturating_sub(1)
-        // lo == p may make j = 0, therefore we need to saturate sub
+        j = j.saturating_sub(1);
     }
-    for k in (q..=hi).rev() {
-        arr.swap(k, i);
-        i += 1;
+    for offset in 0..right_pivots {
+        arr.swap(hi - offset, right_start);
+        right_start += 1;
     }
 
-    optimized_sort(arr, lo, j);
-    optimized_sort(arr, i, hi);
+    // `j` points to the last element < pivot
+    // unless all elements >= pivot, where `j == 0` and `arr[0] == pivot`
+    let left_end = if arr[j] < arr[right_start - 1] {
+        j + 1
+    } else {
+        0
+    };
+
+    optimized_sort(&mut arr[..left_end]);
+    optimized_sort(&mut arr[right_start..]);
+    debug_assert!(arr.is_sorted())
 }
 
 impl QuickSort {
@@ -193,7 +209,7 @@ impl QuickSort {
     /// &frac16; that many exchanges—to sort any array of length *n* with distinct keys.
     ///
     /// It is stable and uses &Theta;(1) extra space (not including input array).
-    pub fn sort<T: Clone + Ord>(arr: &mut [T]) {
+    pub fn sort<T: Ord>(arr: &mut [T]) {
         let mut rand = rand::rng();
         arr.shuffle(&mut rand);
         sort(arr, 0, arr.len() - 1);
@@ -207,7 +223,7 @@ impl QuickSort {
     /// In the worst case *H* is equal to lg *N*, and this happens when all keys are distinct.
     ///
     /// It is stable and uses &Theta;(1) extra space (not including input array).
-    pub fn three_way_sort<T: Clone + Ord>(arr: &mut [T]) {
+    pub fn three_way_sort<T: Ord>(arr: &mut [T]) {
         let mut rand = rand::rng();
         arr.shuffle(&mut rand);
         three_way_sort(arr, 0, arr.len() - 1);
@@ -218,8 +234,8 @@ impl QuickSort {
     /// Bentley-McIlroy 3-way partitioning, Tukey's ninther, and a cutoff to insertion sort.
     ///
     /// It is stable and uses &Theta;(1) extra space (not including input array).
-    pub fn optimized<T: Clone + Ord>(arr: &mut [T]) {
-        optimized_sort(arr, 0, arr.len() - 1);
+    pub fn optimized<T: Ord>(arr: &mut [T]) {
+        optimized_sort(arr);
         debug_assert!(arr.is_sorted());
     }
 }
@@ -228,15 +244,15 @@ impl QuickSort {
 mod tests {
     use super::*;
 
-    fn quick_sort<T: Clone + Ord>(arr: &mut [T]) {
+    fn quick_sort<T: Ord>(arr: &mut [T]) {
         QuickSort::sort(arr)
     }
 
-    fn three_way_quick_sort<T: Clone + Ord>(arr: &mut [T]) {
+    fn three_way_quick_sort<T: Ord>(arr: &mut [T]) {
         QuickSort::three_way_sort(arr)
     }
 
-    fn optimized_quick_sort<T: Clone + Ord>(arr: &mut [T]) {
+    fn optimized_quick_sort<T: Ord>(arr: &mut [T]) {
         QuickSort::optimized(arr);
     }
 
